@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TapReflex — Speed Grid & Coin Challenge</title>
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- AdsGram SDK -->
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: #111827;
+      --card-light: #1e293b;
+      --border: #2a364d;
+      --cyan: #06b6d4;
+      --cyan-light: #22d3ee;
+      --gold: #f59e0b;
+      --gold-light: #fbbf24;
+      --emerald: #10b981;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 14px 12px 92px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #06b6d4, #3b82f6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      color: #fff;
+    }
+
+    .brand-text h1 {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .brand-text p {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .coin-pill {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--gold-light);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Views */
+    .view {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--card-light);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 6px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Game Board */
+    .game-hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .hud-pill {
+      background: var(--card-light);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .hud-pill.timer {
+      color: var(--cyan-light);
+      border-color: rgba(34, 211, 238, 0.35);
+    }
+
+    .hud-pill.score {
+      color: var(--gold-light);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .grid-board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .tile {
+      aspect-ratio: 1 / 1;
+      background: #0f172a;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tile:active {
+      transform: scale(0.93);
+    }
+
+    .tile.coin {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--gold);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.25);
+    }
+
+    .tile.gem {
+      background: rgba(6, 182, 212, 0.18);
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.3);
+    }
+
+    .tile.bomb {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: var(--danger);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.22);
+    }
+
+    .game-status {
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      min-height: 20px;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      color: #fff;
+    }
+
+    .btn-bonus {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(217, 119, 6, 0.2));
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: var(--gold-light);
+    }
+
+    .btn-bonus:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .ad-badge {
+      display: inline-block;
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      letter-spacing: 0.4px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #e2e8f0;
+    }
+
+    .ad-disclosure {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+
+    /* Leaderboard */
+    .lb-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: var(--card-light);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .lb-row.me {
+      border-color: var(--cyan);
+      background: rgba(6, 182, 212, 0.12);
+    }
+
+    .lb-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lb-rank {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: #0b1120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .lb-pts {
+      font-weight: 700;
+      color: var(--gold-light);
+    }
+
+    .info-item {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .info-item:last-child {
+      border-bottom: none;
+    }
+
+    .info-item strong {
+      color: var(--text);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 440px;
+      background: rgba(11, 17, 32, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 10px;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 8px 4px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .nav-btn.active {
+      color: var(--cyan-light);
+      background: rgba(6, 182, 212, 0.12);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 999;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast"></div>
+
+  <div class="app">
+    <!-- Top Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+        <div class="brand-text">
+          <h1>TapReflex</h1>
+          <p id="userLabel">Speed Grid Coin Game</p>
+        </div>
+      </div>
+      <div class="coin-pill" id="headerCoins">🪙 0</div>
+    </header>
+
+    <!-- PLAY VIEW -->
+    <section class="view active" id="playView">
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="statHigh">0</div>
+          <div class="stat-lbl">Best Score</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statRounds">0</div>
+          <div class="stat-lbl">Rounds</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statShield">1</div>
+          <div class="stat-lbl">Shields</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="game-hud">
+          <div class="hud-pill timer">⏱ <span id="timeLeft">25</span>s</div>
+          <div class="hud-pill score">Round: <span id="roundScore">0</span> pts</div>
+        </div>
+
+        <div class="grid-board" id="gridBoard">
+          <div class="tile" data-idx="0"></div>
+          <div class="tile" data-idx="1"></div>
+          <div class="tile" data-idx="2"></div>
+          <div class="tile" data-idx="3"></div>
+          <div class="tile" data-idx="4"></div>
+          <div class="tile" data-idx="5"></div>
+          <div class="tile" data-idx="6"></div>
+          <div class="tile" data-idx="7"></div>
+          <div class="tile" data-idx="8"></div>
+        </div>
+
+        <div class="game-status" id="gameStatus">
+          Tap 🪙 Coins (+5), 💎 Gems (+15), avoid 💣 Bombs!
+        </div>
+
+        <button class="btn btn-primary" id="startBtn" onclick="startGame()">
+          ▶ Start 25s Reflex Round (Free)
+        </button>
+      </div>
+
+      <!-- Optional Rewarded Ad Card (Clear placement & active Block ID) -->
+      <div class="card">
+        <div class="ad-badge">REWARDED AD PLACEMENT</div>
+        <div class="section-title">Optional Bonus Coins</div>
+        <p style="font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 12px;">
+          The game is 100% free to play without watching ads. Watch one optional short ad to receive a bonus reward.
+        </p>
+        <button class="btn btn-bonus" id="watchBonusAdBtn" onclick="watchOptionalBonusAd()">
+          🎬 Watch Short Ad for +25 Coins &amp; +1 Shield
+        </button>
+        <div class="ad-disclosure">
+          Ad placement: Home Bonus Card (AdsGram Rewarded Video) • No ad click required.
+        </div>
+      </div>
+    </section>
+
+    <!-- LEADERBOARD VIEW -->
+    <section class="view" id="rankView">
+      <div class="card">
+        <div class="section-title">Public Leaderboard &amp; Coin Log</div>
+        <p style="font-size: 12px; color: var(--muted); margin-bottom: 12px;">
+          Rankings update automatically from your earned game coins.
+        </p>
+        <div id="leaderboardList"></div>
+      </div>
+    </section>
+
+    <!-- INFO / POLICY VIEW -->
+    <section class="view" id="infoView">
+      <div class="card">
+        <div class="section-title">How to Play &amp; Ad Transparency</div>
+        <div class="info-item">
+          <strong>Game Rules</strong>
+          Tap 🪙 Coins for +5 pts and 💎 Gems for +15 pts before time runs out. Avoid 💣 Bombs (-10 pts) unless you have a Shield!
+        </div>
+        <div class="info-item">
+          <strong>100% Free Core Gameplay</strong>
+          All game rounds, scoring, and leaderboards work completely without watching ads.
+        </div>
+        <div class="info-item">
+          <strong>Clear Rewarded Ad Placement</strong>
+          Rewarded video ads are strictly optional and appear only on the Play screen "Optional Bonus Coins" button (AdsGram Block ID active).
+        </div>
+        <div class="info-item">
+          <strong>No Forced Clicks</strong>
+          Watching the short ad is enough to earn +25 Coins &amp; +1 Shield. Clicking any ad is never required.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="playView" onclick="switchView('playView')">
+      <span>🎮</span>
+      <span>Play</span>
+    </button>
+    <button class="nav-btn" data-view="rankView" onclick="switchView('rankView')">
+      <span>🏆</span>
+      <span>Leaderboard</span>
+    </button>
+    <button class="nav-btn" data-view="infoView" onclick="switchView('infoView')">
+      <span>ℹ️</span>
+      <span>Rules</span>
+    </button>
+  </nav>
+
+  <script>
+    // ==============================
+    // 1. ADSGRAM CONFIGURATION
+    // Active AdsGram Block ID
+    // ==============================
+    const ADSGRAM_BLOCK_ID = "int-66107";
+    let adController = null;
+
+    if (window.Adsgram) {
+      try {
+        adController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+      } catch (e) {
+        console.warn("AdsGram init warning:", e);
+      }
+    }
+
+    // Telegram WebApp Init
+    const tg = window.Telegram ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const firstName = tg.initDataUnsafe?.user?.first_name;
+      if (firstName) {
+        document.getElementById("userLabel").textContent = `Welcome, ${firstName}`;
+      }
+    }
+
+    // ==============================
+    // 2. APP STATE
+    // ==============================
+    const state = JSON.parse(localStorage.getItem("tapreflex_state_v1")) || {
+      coins: 0,
+      highScore: 0,
+      rounds: 0,
+      shields: 1,
+      adsToday: 0,
+      lastAdDate: new Date().toDateString()
+    };
+
+    if (state.lastAdDate !== new Date().toDateString()) {
+      state.adsToday = 0;
+      state.lastAdDate = new Date().toDateString();
+    }
+
+    function saveState() {
+      localStorage.setItem("tapreflex_state_v1", JSON.stringify(state));
+      updateUI();
+    }
+
+    function updateUI() {
+      document.getElementById("headerCoins").textContent = `🪙 ${state.coins}`;
+      document.getElementById("statHigh").textContent = state.highScore;
+      document.getElementById("statRounds").textContent = state.rounds;
+      document.getElementById("statShield").textContent = state.shields;
+
+      const adBtn = document.getElementById("watchBonusAdBtn");
+      if (state.adsToday >= 5) {
+        adBtn.disabled = true;
+        adBtn.textContent = "Daily Bonus Limit Reached (5/5)";
+      } else {
+        adBtn.disabled = false;
+        adBtn.textContent = `🎬 Watch Short Ad for +25 Coins & +1 Shield (${state.adsToday}/5)`;
+      }
+
+      renderLeaderboard();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2500);
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(viewId).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.view === viewId);
+      });
+    }
+
+    // ==============================
+    // 3. TAP REFLEX GAME ENGINE
+    // ==============================
+    const tiles = Array.from(document.querySelectorAll(".tile"));
+    let gameActive = false;
+    let timeLeft = 25;
+    let roundScore = 0;
+    let gameTimer = null;
+    let spawnTimer = null;
+    let tileTypes = Array(9).fill("empty");
+
+    tiles.forEach((tile, idx) => {
+      tile.addEventListener("click", () => handleTileTap(idx));
+    });
+
+    function clearBoard() {
+      tiles.forEach((t, i) => {
+        t.className = "tile";
+        t.textContent = "";
+        tileTypes[i] = "empty";
+      });
+    }
+
+    function spawnItems() {
+      clearBoard();
+      if (!gameActive) return;
+
+      const count = Math.random() < 0.45 ? 2 : 1;
+      const used = new Set();
+
+      for (let i = 0; i < count; i++) {
+        let pos;
+        do {
+          pos = Math.floor(Math.random() * 9);
+        } while (used.has(pos));
+        used.add(pos);
+
+        const r = Math.random();
+        if (r < 0.58) {
+          tileTypes[pos] = "coin";
+          tiles[pos].classList.add("coin");
+          tiles[pos].textContent = "🪙";
+        } else if (r < 0.80) {
+          tileTypes[pos] = "gem";
+          tiles[pos].classList.add("gem");
+          tiles[pos].textContent = "💎";
+        } else {
+          tileTypes[pos] = "bomb";
+          tiles[pos].classList.add("bomb");
+          tiles[pos].textContent = "💣";
+        }
+      }
+    }
+
+    function handleTileTap(idx) {
+      if (!gameActive) return;
+      const type = tileTypes[idx];
+      if (type === "empty") return;
+
+      if (type === "coin") {
+        roundScore += 5;
+        state.coins += 5;
+        document.getElementById("gameStatus").textContent = "Nice! +5 Coins";
+      } else if (type === "gem") {
+        roundScore += 15;
+        state.coins += 15;
+        document.getElementById("gameStatus").textContent = "Awesome! Gem +15 Coins";
+      } else if (type === "bomb") {
+        if (state.shields > 0) {
+          state.shields--;
+          document.getElementById("gameStatus").textContent = "Shield blocked the bomb! (-1 Shield)";
+        } else {
+          roundScore = Math.max(0, roundScore - 10);
+          document.getElementById("gameStatus").textContent = "Oops! Bomb hit (-10 pts)";
+        }
+      }
+
+      tiles[idx].className = "tile";
+      tiles[idx].textContent = "";
+      tileTypes[idx] = "empty";
+
+      document.getElementById("roundScore").textContent = roundScore;
+      saveState();
+    }
+
+    function startGame() {
+      clearInterval(gameTimer);
+      clearInterval(spawnTimer);
+
+      gameActive = true;
+      timeLeft = 25;
+      roundScore = 0;
+
+      document.getElementById("timeLeft").textContent = timeLeft;
+      document.getElementById("roundScore").textContent = roundScore;
+      document.getElementById("startBtn").disabled = true;
+      document.getElementById("startBtn").textContent = "Playing...";
+      document.getElementById("gameStatus").textContent = "Tap fast! Coins +5, Gems +15";
+
+      spawnItems();
+      spawnTimer = setInterval(spawnItems, 850);
+
+      gameTimer = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timeLeft").textContent = timeLeft;
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function endGame() {
+      gameActive = false;
+      clearInterval(gameTimer);
+      clearInterval(spawnTimer);
+      clearBoard();
+
+      state.rounds++;
+      if (roundScore > state.highScore) {
+        state.highScore = roundScore;
+        showToast(`New High Score: ${roundScore} pts!`);
+      } else {
+        showToast(`Round over! You scored ${roundScore} pts.`);
+      }
+
+      saveState();
+      document.getElementById("startBtn").disabled = false;
+      document.getElementById("startBtn").textContent = "▶ Play Again (Free)";
+      document.getElementById("gameStatus").textContent = `Finished! Round Score: ${roundScore} pts.`;
+    }
+
+    // ==============================
+    // 4. OPTIONAL REWARDED AD HANDLER
+    // ==============================
+    function watchOptionalBonusAd() {
+      if (state.adsToday >= 5) {
+        showToast("Daily bonus limit reached.");
+        return;
+      }
+
+      if (!adController) {
+        showToast("Ad service is currently unavailable. Please try again later.");
+        return;
+      }
+
+      adController.show()
+        .then(() => {
+          state.coins += 25;
+          state.shields += 1;
+          state.adsToday += 1;
+          saveState();
+          showToast("Bonus earned! +25 Coins & +1 Shield.");
+        })
+        .catch(() => {
+          showToast("Ad closed before finishing. No bonus added.");
+        });
+    }
+
+    // ==============================
+    // 5. LEADERBOARD
+    // ==============================
+    function renderLeaderboard() {
+      const players = [
+        { name: "Alex_K", coins: 1580 },
+        { name: "Maya.R", coins: 1290 },
+        { name: "Rafi_M", coins: 980 },
+        { name: "You", coins: state.coins, me: true },
+        { name: "Daniel_M", coins: 420 }
+      ].sort((a, b) => b.coins - a.coins);
+
+      const container = document.getElementById("leaderboardList");
+      container.innerHTML = players.map((p, i) => `
+        <div class="lb-row ${p.me ? "me" : ""}">
+          <div class="lb-left">
+            <div class="lb-rank">${i + 1}</div>
+            <div>${p.name}</div>
+          </div>
+          <div class="lb-pts">🪙 ${p.coins}</div>
+        </div>
+      `).join("");
+    }
+
+    updateUI();
+  </script>
+</body>
+</html>
